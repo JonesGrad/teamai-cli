@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { isUtf8 } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import fse from 'fs-extra';
 import YAML from 'yaml';
@@ -1786,10 +1787,17 @@ async function membersFileInTheWay(target: string, sourcePath: string, repoDir: 
     if (await fileHash(dest) === await fileHash(source)) continue;
     const versions = await historicalVersions(repoDir, `${skillOrigin(repoDir, skillName).pathspec}/${rel}`);
 
-    if (versions === null) return null;
-    const blob = await blobIdOf(repoDir, await fse.readFile(dest));
+    if (versions === null) return rel;
+    const bytes = await fse.readFile(dest);
+    const matches = (id: string): boolean => versions.some((v) => v.blob === id && v.mode !== '120000');
 
-    if (!versions.some((version) => version.blob === blob && version.mode !== '120000')) return rel;
+    if (matches(await blobIdOf(repoDir, bytes))) continue;
+    // An older checkout may have expanded LF before the producer added .gitattributes.
+    // Require a same-path historical blob; never normalize binary or mixed line endings.
+    if (!isUtf8(bytes) || bytes.includes(0) || !bytes.includes('\r\n')) return rel;
+    const text = bytes.toString('utf8');
+
+    if (/\r(?!\n)|(?<!\r)\n/.test(text) || !matches(await blobIdOf(repoDir, text.replaceAll('\r\n', '\n')))) return rel;
   }
 
   return null;

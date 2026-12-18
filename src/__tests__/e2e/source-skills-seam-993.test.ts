@@ -362,6 +362,31 @@ describe('source skills go where team skills go (#993 bug 8)', () => {
     expect(read(path.join(copy, 'linked.md'))).toBe('MY FILE\n');
   });
 
+  it('updates a CRLF checkout of an LF source but protects edits and binary files', () => {
+    const w = world('source-eol');
+    const dir = w.business('biz', { '.claude/.keep': '' });
+    const key = 'skills/other-skill/SKILL.md';
+    const copy = path.join(dir, '.claude', key);
+
+    deliver(w, ['claude'], dir);
+    writeFile(copy, SOURCE_SKILL.replaceAll('\n', '\r\n'));
+    const next = skillMd('other-skill', 'Revision two.');
+
+    w.publishSource({ [key]: next, 'skills/other-skill/file.bin': 'a\0b\n' });
+    w.ok(['pull', '--force'], dir);
+    expect(read(copy).replaceAll('\r\n', '\n')).toBe(next);
+    const bin = path.join(path.dirname(copy), 'file.bin');
+
+    writeFile(bin, 'a\0b\r\n');
+    w.publishSource({ 'skills/other-skill/file.bin': 'new\n' });
+    expect(w.ok(['pull', '--force'], dir).output).toContain('file.bin there is yours');
+    expect(read(bin)).toBe('a\0b\r\n');
+    writeFile(bin, 'new\n');
+    writeFile(copy, MINE.replaceAll('\n', '\r\n'));
+    expect(w.ok(['pull', '--force'], dir).output).toContain('SKILL.md there is yours');
+    expect(read(copy)).toContain('MY OWN CONTENT');
+  });
+
   it('keeps a delivered source skill when the source later adds a directory where the member has a file', () => {
     const w = world('source-new-dir');
     const dir = w.business('biz', { '.claude/.keep': '' });
