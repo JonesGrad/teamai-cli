@@ -81,13 +81,14 @@ export async function withoutLegacy(raw: string): Promise<string | undefined> {
 }
 
 function managed(raw: string, root: string): boolean {
-  const expected = '"' + process.execPath + '" "' + path.join(os.homedir(), '.epcp-teamai', 'runtime', 'de9580759fe11b73a066', 'auto.mjs')
-    + '" workbuddy auto "' + path.join(root, '.workbuddy', 'skills') + '"';
+  const expected = new Set(['de9580759fe11b73a066', '00f215df503d2a370ff2'].map((runtime) =>
+    '"' + process.execPath + '" "' + path.join(os.homedir(), '.epcp-teamai', 'runtime', runtime, 'auto.mjs')
+      + '" workbuddy auto "' + path.join(root, '.workbuddy', 'skills') + '"'));
 
   const groups = parse(raw).hooks?.PostToolUse ?? [];
 
   const matches = groups.filter((g) => g.matcher === 'Skill|use_skill' && g.hooks.length === 1
-    && g.hooks[0].type === 'command' && g.hooks[0].command === expected
+    && g.hooks[0].type === 'command' && expected.has(g.hooks[0].command ?? '')
     && g.hooks[0].timeout === 4 && g.hooks[0].description === '[epcp-teamai] workspace reporter'
     && Object.keys(g.hooks[0]).length === 4 && Object.keys(g).length === 2);
 

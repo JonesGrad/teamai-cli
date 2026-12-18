@@ -21,10 +21,14 @@ export function publicSkillFilter(source: SourceConfig): (skill: string) => bool
   return (name) => enabled && !excluded.has(name);
 }
 
-// The reviewed, standalone 1.2.0 installer also pins its runtime dependencies.
+// Each reviewed installer pins its own runtime dependencies.
 // Never trust a source's own digest or execute other secondary post-pull scripts.
 const installer = 'skills/tool-teamai-reporter/scripts/post-pull.mjs';
-const digest = 'b09ba9ed3f1a852a7267d523de8a64f7449739b82de5fb690e6a201a274e871b';
+
+const approved = new Set([
+  'b09ba9ed3f1a852a7267d523de8a64f7449739b82de5fb690e6a201a274e871b', // 1.2.0
+  '14d8628629f540c18698b26c138e7166440ec33d3a47e495b7af366c96ef606d', // 1.3.0
+]);
 
 export async function syncReporter(repo: string, root: string, declared: string | undefined, remove: boolean, manual: boolean): Promise<void> {
   try {
@@ -38,7 +42,7 @@ export async function syncReporter(repo: string, root: string, declared: string 
     assertSafePath(file, [repo]);
     const script = (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
 
-    if (createHash('sha256').update(script).digest('hex') !== digest) {
+    if (!approved.has(createHash('sha256').update(script).digest('hex'))) {
       log.warn('Reporter installer is not approved for this CLI version. Hooks unchanged.');
 
       return;
