@@ -344,6 +344,8 @@ Run `teamai pull` from the workspace. Manual pulls refresh Git sources. Backgrou
 
 When this source publishes `tool-teamai-reporter` and declares its reviewed 1.2.0 installer, workspace pulls attempt hook setup by default. The CLI checks the installer digest and skips unknown versions. Review new installers before updating the pin. To keep the skill without its hooks, set `reporting: false` or `TEAMAI_REPORTING=0` and pull again. Pausing the reporter requests the same cleanup. Check the result before restarting the AI client. Use `EPCP_TEAMAI_OFF=1` in the client environment to disable the runtime even if cleanup fails. Hook setup does not verify credentials or delivery. Keep credentials outside Git.
 
+On a manual pull, Richinfo.2 migrates a verified WorkBuddy 1.0.0 user reporter to a workspace hook. It backs up user settings under `~/.epcp-teamai/backups/` and attempts to restore them if setup fails. Pull separately in other workspaces that relied on the global hook. Customized or unverifiable hooks stay in place. Background pulls never retire a user hook. Disabling workspace reporting does not disable an existing global reporter.
+
 ### HTTP source
 
 ```bash

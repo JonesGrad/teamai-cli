@@ -121,7 +121,12 @@ export async function ownedSkillFiles(skillName: string, paths?: readonly string
 
     if (await pathExists(stubPath)) {
       const digests = owned.get('SKILL.md') ?? new Set<string>();
-      digests.add(packagedSkillDigest(await fs.promises.readFile(stubPath)));
+      const shipped = await fs.promises.readFile(stubPath);
+      const lf = shipped.toString('utf8').replace(/\r\n/g, '\n');
+
+      digests.add(packagedSkillDigest(shipped));
+      digests.add(packagedSkillDigest(Buffer.from(lf)));
+      digests.add(packagedSkillDigest(Buffer.from(lf.replaceAll('\n', '\r\n'))));
       owned.set('SKILL.md', digests);
     }
   }

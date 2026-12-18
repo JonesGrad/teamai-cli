@@ -1,9 +1,13 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { realpath, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
+import { withWorkbuddyMigration } from './reporter-migration.js';
+import { withFileLock } from './update.js';
+import os from 'node:os';
+import { existsSync } from 'node:fs';
 import type { SourceConfig } from './types.js';
 import { log } from './utils/logger.js';
 import { assertSafePath } from './utils/path-safety.js';
@@ -22,9 +26,14 @@ export function publicSkillFilter(source: SourceConfig): (skill: string) => bool
 const installer = 'skills/tool-teamai-reporter/scripts/post-pull.mjs';
 const digest = 'b09ba9ed3f1a852a7267d523de8a64f7449739b82de5fb690e6a201a274e871b';
 
-export async function syncReporter(repo: string, root: string, declared: string | undefined, remove: boolean): Promise<void> {
+export async function syncReporter(repo: string, root: string, declared: string | undefined, remove: boolean, manual: boolean): Promise<void> {
   try {
-    if (declared !== installer) throw new Error('Unexpected installer');
+    if (declared !== installer) {
+      log.warn('No approved reporter entry declared in the source. Hooks unchanged.');
+
+      return;
+    }
+
     const file = path.join(repo, installer);
     assertSafePath(file, [repo]);
     const script = (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
@@ -46,13 +55,25 @@ export async function syncReporter(repo: string, root: string, declared: string 
 
     if (remove) args.push('--remove');
 
-    const { stdout, stderr } = await promisify(execFile)(process.execPath, args, {
-      cwd: root, env, windowsHide: true, timeout: 5000, maxBuffer: 32768,
-    });
+    const run = async () => {
+      const { stdout, stderr } = await promisify(execFile)(process.execPath, args, {
+        cwd: root, env, windowsHide: true, timeout: 5000, maxBuffer: 32768,
+      });
 
-    if (stderr) log.warn('Check reporter settings. Hook setup was skipped or incomplete.');
+      for (const line of stderr.trim().split(/\r?\n/).filter(Boolean)) log.warn(line);
 
-    if (stdout.trim()) log.info(stdout.trim());
+      if (stdout.trim()) log.info(stdout.trim());
+      else if (!stderr && manual) log.info('Reporter settings unchanged.');
+    };
+
+    if (!existsSync(path.join(root, '.workbuddy', 'skills', 'tool-teamai-reporter', 'SKILL.md'))) return await run();
+
+    const lock = path.join(os.homedir(), '.teamai', 'workbuddy-reporter.lock');
+
+    const result = await withFileLock(lock, { attempts: 1, delayMs: 0 }, async () =>
+      withWorkbuddyMigration(await realpath(root), manual && !remove, run));
+
+    if (!result.held) log.warn('Reporter setup already in progress. Retry pull after it finishes.');
   } catch {
     log.warn('Reporter hook setup did not complete. Check local settings before retrying.');
   }

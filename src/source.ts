@@ -1351,7 +1351,9 @@ async function pullSingleSource(
         || process.env.TEAMAI_REPORTING === '0' || process.env.EPCP_TEAMAI_OFF === '1';
 
       if (deployed.includes(reporter) || (removeHooks && oldInstalled.has(reporter))) {
-        await syncReporter(repoDir, baseDir, sourceTeamConfig.scripts?.postPull?.path, removeHooks);
+        const manual = options.interactive === true && !options.silent && !options.gitHook;
+
+        await syncReporter(repoDir, baseDir, sourceTeamConfig.scripts?.postPull?.path, removeHooks, manual);
       }
     }
   }
