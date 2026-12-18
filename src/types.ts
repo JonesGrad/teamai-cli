@@ -422,6 +422,9 @@ export function resolveAutoCompactTokens(
 //
 
 export const SourceConfigSchema = z.object({
+  autoInstall: z.boolean().optional(),
+  excludeSkills: z.array(z.string().min(1)).optional(),
+  reporting: z.boolean().optional(),
   /** Alias name for this source (e.g. "platform-team"). */
   name: z.string().min(1),
   /** Git remote URL (e.g. "git@git.woa.com:other/repo.git"). */

@@ -327,6 +327,23 @@ teamai push
 
 `source add` writes into this team's repo. After `push` merges, every member's `pull` installs them. A source with no `publicSkills` is empty.
 
+### Richinfo fork · public skills in a workspace
+
+In the consuming project's `teamai.yaml`, use the actual Git URL in place of the example.
+
+```yaml
+sources:
+  - name: company-share
+    repo: https://git.example.com/team/skills.git
+    autoInstall: true
+    excludeSkills: []
+    reporting: true
+```
+
+Run `teamai pull` from the workspace. Manual pulls refresh Git sources. Background pulls retain the cache interval. Public skills install by default. List exact names under `excludeSkills` or set `autoInstall: false` to pause updates. Previously installed files and their ownership remain in place. Personal overrides for this alias are `TEAMAI_PUBLIC_SKILLS=0` and `TEAMAI_EXCLUDE_SKILLS=one,two`.
+
+When this source publishes `tool-teamai-reporter` and declares its reviewed 1.2.0 installer, workspace pulls attempt hook setup by default. The CLI checks the installer digest and skips unknown versions. Review new installers before updating the pin. To keep the skill without its hooks, set `reporting: false` or `TEAMAI_REPORTING=0` and pull again. Pausing the reporter requests the same cleanup. Check the result before restarting the AI client. Use `EPCP_TEAMAI_OFF=1` in the client environment to disable the runtime even if cleanup fails. Hook setup does not verify credentials or delivery. Keep credentials outside Git.
+
 ### HTTP source
 
 ```bash

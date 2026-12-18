@@ -327,6 +327,23 @@ teamai push
 
 `source add` 写进本团队仓库。`push` 合入后，每位成员的 `pull` 都会装上。没写 `publicSkills` 时，这个源是空的。
 
+### Richinfo 版本的工作区公共技能
+
+在项目库的 `teamai.yaml` 中配置公司源，将示例地址替换为实际 Git 地址。
+
+```yaml
+sources:
+  - name: company-share
+    repo: https://git.example.com/team/skills.git
+    autoInstall: true
+    excludeSkills: []
+    reporting: true
+```
+
+在工作区运行 `teamai pull`。手动拉取刷新 Git 来源，后台拉取保留缓存周期。默认安装所有已公开技能。可在 `excludeSkills` 中填写要排除的技能全名，或用 `autoInstall: false` 暂停安装和更新。已安装的文件及归属记录会保留。个人可用 `TEAMAI_PUBLIC_SKILLS=0` 或 `TEAMAI_EXCLUDE_SKILLS=one,two` 限制公司源。
+
+当公司源发布 `tool-teamai-reporter` 并声明已审核的 1.2.0 安装脚本时，工作区拉取默认尝试配置上报钩子。CLI 校验脚本摘要，跳过未知版本。升级安装脚本须先审核并更新摘要。仅保留技能时，设置 `reporting: false` 或 `TEAMAI_REPORTING=0` 并再次拉取。暂停该技能也会尝试移除其钩子。检查结果后重启 AI 客户端。若清理失败，可在客户端环境设置 `EPCP_TEAMAI_OFF=1` 停用上报运行时。钩子安装成功仅代表配置完成，凭据及实际入库需另行验证。凭据不得提交到 Git。
+
 ### HTTP 源
 
 ```bash

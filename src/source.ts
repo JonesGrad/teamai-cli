@@ -9,6 +9,7 @@ import { loadTeamConfig, autoDetectInit, loadLocalConfig, detectProjectConfig } 
 import { assertAttachedTeamRepo, createGit, DetachedTeamRepoError, pullRepo } from './utils/git.js';
 import { parseFrontmatter } from './utils/frontmatter.js';
 import { detectProvider, getProvider } from './providers/index.js';
+import { syncReporter, publicSkillFilter } from './source-reporter.js';
 import { log, spinner } from './utils/logger.js';
 import {
   pathExists,
@@ -953,7 +954,8 @@ async function pullSingleSource(
 
   // A valid empty publication withdraws previous skills. An unreadable config
   // above is not evidence of withdrawal and leaves the installation untouched.
-  const publicSkills = sourceTeamConfig.publicSkills ?? [];
+  const enabled = publicSkillFilter(source);
+  const publicSkills = (sourceTeamConfig.publicSkills ?? []).filter(enabled);
 
   // Find actual skill directories in the source repo
   const skillsDir = path.join(repoDir, 'skills');
@@ -1008,17 +1010,20 @@ async function pullSingleSource(
   const protectedOldSkills = [...oldInstalled].filter((skill) => isLocalTeamSkill(skill, localTeamSkills)
     || hasNestedSourceOwner(skill, oldManifest!, baseDir, otherOwners));
 
-  if (repositoryChanged && protectedOldSkills.length > 0) {
+  // Pausing updates must not withdraw an existing installation or drop its ownership.
+  const paused = [...oldInstalled].filter((skill) => !enabled(skill));
+
+  if (repositoryChanged && (protectedOldSkills.length > 0 || paused.length > 0)) {
     log.warn(`[source:${source.name}] Cannot replace this installation while prior source paths overlap team, builtin, or nested source content. Keeping its provenance for manual review: ${getSourceManifestPath(source.name, localConfig)}`);
 
     return false;
   }
 
-  const retained = new Set(protectedOldSkills);
+  const retained = new Set([...protectedOldSkills, ...paused]);
   const installedPaths: Record<string, string[]> = {};
   const installedPhysicalPaths: Record<string, string> = {};
 
-  for (const skill of protectedOldSkills) {
+  for (const skill of retained) {
     installedPaths[skill] = getRetainedSkillPaths(skill, oldManifest!, baseDir);
 
     for (const target of installedPaths[skill]) installedPhysicalPaths[target] = getSourcePhysicalPin(oldManifest!, baseDir, target);
@@ -1338,6 +1343,17 @@ async function pullSingleSource(
       installedSkills: [...new Set([...deployed, ...retained, ...keptInPlace, ...keptLegacy])],
       installedPaths, installedPhysicalPaths,
     });
+
+    if (!options.inline && localConfig.scope === 'project' && source.name === 'company-share') {
+      const reporter = 'tool-teamai-reporter';
+
+      const removeHooks = !enabled(reporter) || source.reporting === false
+        || process.env.TEAMAI_REPORTING === '0' || process.env.EPCP_TEAMAI_OFF === '1';
+
+      if (deployed.includes(reporter) || (removeHooks && oldInstalled.has(reporter))) {
+        await syncReporter(repoDir, baseDir, sourceTeamConfig.scripts?.postPull?.path, removeHooks);
+      }
+    }
   }
 
   if (deployed.length > 0) {
@@ -1793,9 +1809,11 @@ async function membersFileInTheWay(target: string, sourcePath: string, repoDir: 
     const matches = (id: string): boolean => versions.some((v) => v.blob === id && v.mode !== '120000');
 
     if (matches(await blobIdOf(repoDir, bytes))) continue;
+
     // An older checkout may have expanded LF before the producer added .gitattributes.
     // Require a same-path historical blob; never normalize binary or mixed line endings.
     if (!isUtf8(bytes) || bytes.includes(0) || !bytes.includes('\r\n')) return rel;
+
     const text = bytes.toString('utf8');
 
     if (/\r(?!\n)|(?<!\r)\n/.test(text) || !matches(await blobIdOf(repoDir, text.replaceAll('\r\n', '\n')))) return rel;

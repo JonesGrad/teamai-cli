@@ -899,6 +899,9 @@ export type UpdateOutcome = 'ok' | 'failed';
  * is one, else `runningScope`, the scope the update runs in.
  */
 export async function doUpdate(runningScope: LocalConfig | null, options?: { force?: boolean }): Promise<UpdateOutcome> {
+  // The upstream npm package must not replace a managed fork at session start.
+  if (getCurrentVersion().includes('-richinfo.')) return 'ok';
+
   const result = await checkForUpdate(options);
   const unreachable = registryUnreachableMessage(result);
 
@@ -1111,6 +1114,12 @@ export interface UpdateOptions {
  * default: full update flow (check + install)
  */
 export async function update(options: UpdateOptions): Promise<void> {
+  if (getCurrentVersion().includes('-richinfo.')) {
+    log.info('Managed Richinfo build. Install updates from your approved distribution channel.');
+
+    return;
+  }
+
   if (options.check || options.dryRun) {
     const result = await checkForUpdate({ force: true, dryRun: options.dryRun });
     const unreachable = registryUnreachableMessage(result);
