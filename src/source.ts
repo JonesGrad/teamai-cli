@@ -936,8 +936,9 @@ async function pullSingleSource(
   options: GlobalOptions,
   recorder?: DeliveryRecorder,
 ): Promise<boolean> {
-  // Ensure source repo is cloned/updated
-  const repoDir = await ensureSourceRepo(source, !!options.force, !!options.dryRun, !!options.inline);
+  // A member explicitly requesting updates should not wait for the background cache TTL.
+  const refresh = !!options.force || (options.interactive === true && !options.silent && !options.dryRun && !options.inline);
+  const repoDir = await ensureSourceRepo(source, refresh, !!options.dryRun, !!options.inline);
 
   if (!repoDir) return false;
 

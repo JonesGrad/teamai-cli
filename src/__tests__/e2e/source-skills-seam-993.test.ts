@@ -362,6 +362,20 @@ describe('source skills go where team skills go (#993 bug 8)', () => {
     expect(read(path.join(copy, 'linked.md'))).toBe('MY FILE\n');
   });
 
+  it('refreshes a Git source on manual pull while silent pulls retain their cache', () => {
+    const w = world('source-refresh');
+    const dir = w.business('biz', { '.claude/.keep': '' });
+    const key = 'skills/other-skill/SKILL.md';
+    const copy = path.join(dir, '.claude', key);
+
+    deliver(w, ['claude'], dir);
+    w.publishSource({ [key]: skillMd('other-skill', 'Fresh source revision.') });
+    w.ok(['pull', '--silent'], dir);
+    expect(read(copy)).not.toContain('Fresh source revision.');
+    w.ok(['pull'], dir);
+    expect(read(copy)).toContain('Fresh source revision.');
+  });
+
   it('updates a CRLF checkout of an LF source but protects edits and binary files', () => {
     const w = world('source-eol');
     const dir = w.business('biz', { '.claude/.keep': '' });
