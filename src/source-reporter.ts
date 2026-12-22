@@ -31,6 +31,7 @@ const approved = new Set([
   'eb972f77259c62a672ac1761144d5340f67f39ac637a069a573a9f3c63f0c8a0', // 1.4.0
   '87884e77a6d96f4482843b6c432f975e03c0e765a53873a1d326e7a41dea284f', // 1.4.1
   '0a7dc630885edbcc29c49797c1192370614f1418ba58873496a1ee362a137fca', // 1.4.2
+  '7a84bbebda479818ce3b3192065efc2a1964c6e6775787c7e362ee6d6ce519c1', // 1.4.3
 ]);
 
 export async function syncReporter(repo: string, root: string, declared: string | undefined, remove: boolean, manual: boolean): Promise<void> {
