@@ -184,4 +184,4 @@ teamai init https://github.com/your-org/your-repo --scope user
 
 [MIT](LICENSE)
 
-> 公司试用版 0.29.0-richinfo.7 新增对上报器 1.4.3 安装脚本及工作区运行时的识别，保留旧版兼容。请先升级 CLI，再从项目资产根同步公司技能。
+> 公司试用版 0.29.0-richinfo.8 新增对上报器 1.5.0 安装脚本及工作区运行时的识别，保留旧版兼容。请先升级 CLI，再从项目资产根同步公司技能。

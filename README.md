@@ -178,4 +178,4 @@ Join the conversation, or open an issue or PR. See [CONTRIBUTING.md](.github/CON
 
 [MIT](LICENSE)
 
-> Richinfo trial 0.29.0-richinfo.7 adds approval for the reporter 1.4.3 installer and recognizes its workspace runtime. Upgrade the CLI before pulling company skills. Previous approved installers remain supported.
+> Richinfo trial 0.29.0-richinfo.8 adds approval for the reporter 1.5.0 installer and recognizes its workspace runtime. Upgrade the CLI before pulling company skills. Previous approved installers remain supported.
