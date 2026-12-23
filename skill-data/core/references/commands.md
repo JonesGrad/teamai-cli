@@ -90,6 +90,17 @@ Generated: do not edit by hand. Regenerate with
   - `--role <ns>` — mcp: remove the server from mcp/<ns>/mcp.yaml instead of the root mcp/mcp.yaml
   - `--project <id>` — mcp: remove the server from the project's mcp namespace instead of the root mcp/mcp.yaml
 
+## bind
+
+- `teamai bind <directory>` — Connect a development directory to a reporter asset root, or list mappings with bind status
+  - `--asset <path>` — TeamAI asset workspace (defaults to current directory)
+  - `--project <code>` — Expected project code
+  - `--stage <stage>` — Expected environment: test or prod
+  - `--agent <name>` — workbuddy or codex
+  - `--git` — Also match clones with exactly the same registered Git origin
+  - `--migrate-legacy` — Back up and replace a recognized legacy WorkBuddy user reporter
+  - `--remove` — Remove a directory binding, retaining shared skills
+
 ## packages
 
 - `teamai packages [target]` — Install team npm packages and Claude plugins declared in teamai.yaml

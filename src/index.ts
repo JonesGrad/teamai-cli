@@ -409,6 +409,22 @@ program
     await remove(type, names, { ...globalOpts, ...cmdOpts });
   });
 
+program
+  .command('bind <directory>')
+  .description('Connect a development directory to a reporter asset root, or list mappings with bind status')
+  .option('--asset <path>', 'TeamAI asset workspace (defaults to current directory)')
+  .option('--project <code>', 'Expected project code')
+  .option('--stage <stage>', 'Expected environment: test or prod')
+  .option('--agent <name>', 'workbuddy or codex', 'workbuddy')
+  .option('--git', 'Also match clones with exactly the same registered Git origin')
+  .option('--migrate-legacy', 'Back up and replace a recognized legacy WorkBuddy user reporter')
+  .option('--remove', 'Remove a directory binding, retaining shared skills')
+  .action(async (dir: string, opts: Record<string, unknown>) => {
+    const bind = require('../multi-workspace/bind.cjs') as (root: string, options: Record<string, unknown>) => Promise<void>;
+
+    await bind(dir, opts);
+  });
+
 registerPackagesCommand(program);
 
 program
