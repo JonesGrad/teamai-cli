@@ -34,7 +34,10 @@ function run(args,ok=true){
 for(const agent of ['workbuddy','codex']){
   const cfg=agent==='codex'?'hooks.json':'settings.json'
   const runtimeCmd='"'+process.execPath+'" "'+path.join(rt,'auto.mjs')+'" '+agent+' auto "'+path.join(asset,'.'+agent,'skills')+'"'
-  file(path.join(asset,'.'+agent,cfg),{hooks:{PostToolUse:[{matcher:agent==='codex'?'UserPromptSubmit':'Skill|use_skill',hooks:[{type:'command',command:runtimeCmd,timeout:4,description:'[epcp-teamai] workspace reporter'}]}]}})
+  const assetHooks={}
+  for(const event of agent==='codex'?['UserPromptSubmit','Stop']:['PostToolUse'])
+    assetHooks[event]=[{matcher:agent==='codex'?undefined:'Skill|use_skill',hooks:[{type:'command',command:runtimeCmd,timeout:4,description:'[epcp-teamai] workspace reporter'}]}]
+  file(path.join(asset,'.'+agent,cfg),{hooks:assetHooks})
   file(path.join(asset,'.'+agent,'skills/company-skill/SKILL.md'),'sample')
   const user=p('.'+agent,cfg)
   file(user,{preserved:true,hooks:{Other:[]}})

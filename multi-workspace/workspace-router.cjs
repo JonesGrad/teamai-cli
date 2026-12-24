@@ -30,9 +30,11 @@ function check(record) {
   runtimeOf(record)
 }
 // Runtime is resolved from the asset workspace's installed reporter hook, never hardcoded.
+// Each agent reports on its own hook event: codex writes UserPromptSubmit/Stop, workbuddy PostToolUse.
 function runtimeOf(record) {
   const obj = json(settings(record.asset,record.agent))
-  const commands = ((obj.hooks && obj.hooks.PostToolUse) || []).flatMap(g => (g.hooks || []).map(h => h.command || ''))
+  const events = record.agent==='codex' ? ['UserPromptSubmit','Stop'] : ['PostToolUse']
+  const commands = events.flatMap(e => ((obj.hooks && obj.hooks[e]) || []).flatMap(g => (g.hooks || []).map(h => h.command || '')))
   const m = commands.map(c => c.match(/["']([^"']*[\\/]\.epcp-teamai[\\/]runtime[\\/][^"\\/]+)[\\/]auto\.mjs["']/i)).find(Boolean)
   if (!m) throw Error('Pull reporter in the asset directory first')
   const dir = m[1]
