@@ -50,6 +50,13 @@ function origin(dir) {
   if (result.status!==0 || !/^(?:https:\/\/[a-zA-Z0-9.-]+(?::\d+)?\/|git@[a-zA-Z0-9.-]+:)[\w.-]+(?:\/[\w.-]+)+$/.test(value)) return ''
   return value.replace(/\.git$/,'')
 }
+// Identify our own router hook by router path + agent, ignoring which Node binary wrote it.
+function routerAgent(cmd) {
+  const m = /^"([^"\r\n]+)"\s+"([^"\r\n]+)"\s+(workbuddy|codex)\s*$/.exec(String(cmd || '').trim())
+  if (!m || !path.isAbsolute(m[1]) || !path.isAbsolute(m[2])) return ''
+  if (!same(key(path.resolve(m[2])), key(path.join(base, 'workspace-router.cjs')))) return ''
+  return m[3]
+}
 function select(rows,agent,cwd) {
   if (!cwd || !path.isAbsolute(cwd)) return
   const dir=real(cwd)
@@ -119,7 +126,7 @@ async function dispatch(agent,event) {
     {input:JSON.stringify(payload),env,timeout:3200,windowsHide:true,encoding:'utf8',maxBuffer:65536})
   if (agent==='codex' && result.status===0 && result.stdout) return JSON.parse(result.stdout)
 }
-module.exports={base,db,sha,read,json,real,same,key,list,settings,skillRoot,userRoot,origin,select,approved,equalSkill,dispatch}
+module.exports={base,db,sha,read,json,real,same,key,list,settings,skillRoot,userRoot,origin,routerAgent,select,approved,equalSkill,dispatch}
 if (require.main===module) {
   const agent=process.argv[2]
   ;(async()=>{

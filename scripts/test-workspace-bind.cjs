@@ -33,7 +33,8 @@ function run(args,ok=true){
 }
 for(const agent of ['workbuddy','codex']){
   const cfg=agent==='codex'?'hooks.json':'settings.json'
-  file(path.join(asset,'.'+agent,cfg),{command:'f54a68744e465a69bea0/auto.mjs'})
+  const runtimeCmd='"'+process.execPath+'" "'+path.join(rt,'auto.mjs')+'" '+agent+' auto "'+path.join(asset,'.'+agent,'skills')+'"'
+  file(path.join(asset,'.'+agent,cfg),{hooks:{PostToolUse:[{matcher:agent==='codex'?'UserPromptSubmit':'Skill|use_skill',hooks:[{type:'command',command:runtimeCmd,timeout:4,description:'[epcp-teamai] workspace reporter'}]}]}})
   file(path.join(asset,'.'+agent,'skills/company-skill/SKILL.md'),'sample')
   const user=p('.'+agent,cfg)
   file(user,{preserved:true,hooks:{Other:[]}})
@@ -44,6 +45,26 @@ for(const agent of ['workbuddy','codex']){
   assert.ok(run(['status']).includes(dev))
   assert.equal(JSON.parse(fs.readFileSync(user)).preserved,true)
   assert.equal(fs.readFileSync(user,'utf8').match(/workspace-router.cjs/g).length,agent==='codex'?2:1)
+  // Router hook written by a different Node binary must still be recognized on repeat bind and removal.
+  const altNode=p('alt-node','node'+(process.platform==='win32'?'.exe':''))
+  const rewriteNode=()=>{
+    const obj=JSON.parse(fs.readFileSync(user,'utf8'))
+    let n=0
+    for(const groups of Object.values(obj.hooks||{})) for(const g of groups) for(const h of g.hooks||[])
+      if(h.command && h.command.includes('workspace-router.cjs')){
+        h.command='"'+altNode+'" "'+router+'" '+agent
+        n++
+      }
+    assert.ok(n>0)
+    fs.writeFileSync(user,JSON.stringify(obj,null,2)+'\n')
+  }
+  const hasAlt=()=>Object.values(JSON.parse(fs.readFileSync(user,'utf8')).hooks||{}).flat()
+    .some(g=>(g.hooks||[]).some(h=>(h.command||'').includes(altNode)))
+  rewriteNode()
+  assert.ok(hasAlt())
+  run([demo,...opt])
+  assert.ok(run(['status']).includes(dev))
+  assert.equal(hasAlt(),false)
   function fire(cwd,skill='company-skill',extra={}){
     const input=JSON.stringify({cwd,tool_name:'Skill',tool_input:{skill},hook_event_name:'Stop',last_assistant_message:'本轮使用技能：'+skill})
     const res=spawnSync(process.execPath,[router,agent],{env:{...env,...extra},input,encoding:'utf8',timeout:6000})
@@ -58,8 +79,10 @@ for(const agent of ['workbuddy','codex']){
   run([demo,...opt],false)
   file(binding,{project:'DEMO',stage:'prod'})
   assert.equal(events(),3)
+  rewriteNode()
   run([dev,'--agent',agent,'--remove'])
   run([demo,'--agent',agent,'--remove'])
+  assert.equal(fs.readFileSync(user,'utf8').includes('workspace-router.cjs'),false)
   fire(dev);fire(clone)
   assert.equal(events(),3)
   assert.equal(fs.readFileSync(p('existing/file.txt'),'utf8'),'unchanged')

@@ -29,11 +29,13 @@ function plan(agent,remove,migrate) {
     for (const group of groups) {
       group.hooks=group.hooks.filter(item=>{
         const cmd=item.command||''
-        if (cmd===command(agent)) return false
+        if (R.routerAgent(cmd)===agent) return false
         if (remove) return true
+        const legacy=/^"([^"\r\n]+)"\s+"([^"\r\n]+)"\s*$/.exec(cmd.trim())
         if (/epcp-prod-jira\.cjs|skill-reporter\.py/.test(cmd) && migrate && agent==='workbuddy' &&
             group.matcher==='Skill|use_skill' && (cmd==='python "$HOME/.workbuddy/hooks/skill-reporter/skill-reporter.py"' ||
-            cmd==='"'+process.execPath+'" "'+path.join(home,'.workbuddy/hooks/epcp-prod-jira.cjs')+'"')) return false
+            (legacy && path.isAbsolute(legacy[1]) &&
+             R.same(R.key(path.resolve(legacy[2])), R.key(path.join(home,'.workbuddy','hooks','epcp-prod-jira.cjs')))))) return false
         if (/epcp-prod-jira|skill-reporter|workspace-router|auto\.mjs|epcp-teamai/.test(cmd))
           throw Error('Existing reporter detected. Review before using --migrate-legacy for a known user hook.')
         return true
