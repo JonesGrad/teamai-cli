@@ -81,7 +81,7 @@ export async function withoutLegacy(raw: string): Promise<string | undefined> {
 }
 
 function managed(raw: string, root: string): boolean {
-  const expected = new Set(['de9580759fe11b73a066', '00f215df503d2a370ff2', '9ed4ffede28b08a58eb5', 'b8aea0f12e2cb609b2ee', '9274b4ed09cc3cee8b7f', 'e0963f9949c4a3cbc14e', 'f54a68744e465a69bea0'].map((runtime) =>
+  const expected = new Set(['de9580759fe11b73a066', '00f215df503d2a370ff2', '9ed4ffede28b08a58eb5', 'b8aea0f12e2cb609b2ee', '9274b4ed09cc3cee8b7f', 'e0963f9949c4a3cbc14e', 'f54a68744e465a69bea0', '6a9e3c51283dc3ed168f'].map((runtime) =>
     '"' + process.execPath + '" "' + path.join(os.homedir(), '.epcp-teamai', 'runtime', runtime, 'auto.mjs')
       + '" workbuddy auto "' + path.join(root, '.workbuddy', 'skills') + '"'));
 

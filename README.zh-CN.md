@@ -184,4 +184,4 @@ teamai init https://github.com/your-org/your-repo --scope user
 
 [MIT](LICENSE)
 
-> Richinfo 0.29.0-richinfo.9 在已配置上报器 1.5.0 和项目凭证的资产根执行 `teamai bind <目录> --agent workbuddy --project 项目编码 --stage prod`。空目录和旧目录各执行一次。WSL 在 Linux 账户下使用 `--agent codex`。命令安装用户级钩子，链接已验证的公司技能，其他会话也可见，不改开发目录。可选的 `--git` 还会信任 origin 地址完全相同的副本，仅用于可信仓库。请先核对旧钩子再迁移。用 `teamai bind status` 查看，用 `teamai bind <目录> --agent workbuddy --remove` 解除，保留共享技能。
+> Richinfo 0.29.0-richinfo.10 在已配置上报器 1.5.1 和项目凭证的资产根执行 `teamai bind <目录> --agent workbuddy --project 项目编码 --stage prod`。空目录和旧目录各执行一次。WSL 在 Linux 账户下使用 `--agent codex`。命令安装用户级钩子，链接已验证的公司技能，其他会话也可见，不改开发目录。可选的 `--git` 还会信任 origin 地址完全相同的副本，仅用于可信仓库。请先核对旧钩子再迁移。用 `teamai bind status` 查看，用 `teamai bind <目录> --agent workbuddy --remove` 解除，保留共享技能。
