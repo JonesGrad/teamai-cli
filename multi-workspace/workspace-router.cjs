@@ -9,7 +9,6 @@ const { pathToFileURL } = require('node:url')
 const home = os.homedir()
 const base = path.join(home, '.teamai', 'workspaces')
 const db = path.join(base, 'bindings.json')
-const runtime = path.join(home, '.epcp-teamai', 'runtime', 'f54a68744e465a69bea0')
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex')
 const read = f => fs.readFileSync(f,'utf8').replace(/^\uFEFF/,'')
 const json = f => JSON.parse(read(f))
@@ -28,8 +27,18 @@ function check(record) {
       !['prod','test'].includes(record.stage) || b.stage!==record.stage || b.localUrl) {
     throw Error('Project/environment mismatch. Check reporter binding in the asset directory.')
   }
-  const hooks = read(settings(record.asset,record.agent))
-  if (!hooks.includes('f54a68744e465a69bea0') || !hooks.includes('auto.mjs')) throw Error('Pull reporter 1.5.0 in the asset directory first')
+  runtimeOf(record)
+}
+// Runtime is resolved from the asset workspace's installed reporter hook, never hardcoded.
+function runtimeOf(record) {
+  const obj = json(settings(record.asset,record.agent))
+  const commands = ((obj.hooks && obj.hooks.PostToolUse) || []).flatMap(g => (g.hooks || []).map(h => h.command || ''))
+  const m = commands.map(c => c.match(/["']([^"']*[\\/]\.epcp-teamai[\\/]runtime[\\/][^"\\/]+)[\\/]auto\.mjs["']/i)).find(Boolean)
+  if (!m) throw Error('Pull reporter in the asset directory first')
+  const dir = m[1]
+  if (!fs.existsSync(path.join(dir,'auto.mjs')) || !fs.existsSync(path.join(dir,'src','company-policy.js')))
+    throw Error('Incomplete reporter runtime: ' + dir)
+  return dir
 }
 function origin(dir) {
   // Read only local configuration. No network, hooks, includes or remote helpers.
@@ -56,7 +65,7 @@ function select(rows,agent,cwd) {
 }
 async function approved(record) {
   check(record)
-  const policy=await import(pathToFileURL(path.join(runtime,'src/company-policy.js')).href)
+  const policy=await import(pathToFileURL(path.join(runtimeOf(record),'src/company-policy.js')).href)
   return policy.companyPolicy(skillRoot(record))
 }
 function equalSkill(a,b) {
@@ -67,6 +76,7 @@ async function dispatch(agent,event) {
   if (process.env.EPCP_TEAMAI_OFF==='1') return
   const row=select(list(),agent,event.cwd)
   if (!row) return
+  const runtime=runtimeOf(row)
   const allow=await approved(row)
   const env={...process.env}
   for (const k of ['TEAMAI_AK','TEAMAI_SK','EPCP_AK','EPCP_SK','NODE_OPTIONS','NODE_TLS_REJECT_UNAUTHORIZED']) delete env[k]
