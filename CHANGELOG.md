@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+## [0.29.0-richinfo.14]
+
+- Richinfo 2026-12-31 (WorkBuddy): in `src/init.ts`, non-interactive `teamai init` (workspace/user scope) now falls back to `detectHomeInstalledAgents(['claude', 'codex', 'workbuddy'])` when `--agent` is omitted, instead of skipping HOME detection and leaving `enabledAgents` with only a previously chosen single agent. Interactive project init keeps its picker.
+- 修订：WorkBuddy，2026-12-31
+
 ## [0.29.0-richinfo.11]
 
 - Richinfo 2026-12-24 (WorkBuddy): resolve epcp-teamai runtime dynamically from the asset workspace reporter hook in multi-workspace/workspace-router.cjs; remove hardcoded runtime directory and reporter 1.5.0 check so `teamai bind` works with upgraded runtimes.

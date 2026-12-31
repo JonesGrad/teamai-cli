@@ -2801,11 +2801,18 @@ export async function init(options: GlobalOptions & {
 
   // Persist --agent into enabledAgents (additive across runs)
   // Interactive project init without --agent asks which tools the member uses.
-  // Non-interactive runs skip the picker. Calling it would copy tools found in
-  // HOME, and this init enables nothing unless --agent names a tool.
-  if (scope === 'project' && requestedAgents.length === 0
-    && !options.silent && !options.force && isInteractive()) {
-    requestedAgents.push(...await promptForSelfModeAgents({ projectScope: true }));
+  // Richinfo 2026-12-31 (WorkBuddy): non-interactive runs previously skipped
+  // HOME detection entirely, so a silent/forced init kept only the previous
+  // single --agent value (e.g. workbuddy) and never discovered claude/codex
+  // installed on the same machine. Fall back to probing HOME with a fixed
+  // candidate whitelist so workspace/user scope matches self mode.
+  const richinfoAutoAgents = ['claude', 'codex', 'workbuddy'] as const;
+  if (requestedAgents.length === 0 && !options.silent && !options.force && isInteractive()) {
+    if (scope === 'project') {
+      requestedAgents.push(...await promptForSelfModeAgents({ projectScope: true }));
+    }
+  } else if (requestedAgents.length === 0) {
+    requestedAgents.push(...await detectHomeInstalledAgents(richinfoAutoAgents));
   }
 
   if (requestedAgents.length > 0) {
